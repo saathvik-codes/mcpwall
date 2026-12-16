@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mcpwall"
+version = "0.1.0"
+description = "A security proxy for MCP: pins tool descriptions, blocks poisoned tools, stops data leaving after untrusted input, and keeps a tamper-evident audit log."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = ["mcp>=2.3", "pyyaml>=6", "anyio>=4"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.8", "mypy>=1.10", "types-PyYAML"]
+
+[project.scripts]
+mcpwall = "mcpwall.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["mcpwall*"]
+
+[tool.ruff]
+line-length = 130
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B", "UP", "SIM", "I", "RUF"]
+
+[tool.mypy]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

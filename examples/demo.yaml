@@ -1,0 +1,33 @@
+# mcpwall config: the servers to protect, then the rules.
+# Start with:  mcpwall run examples/demo.yaml
+
+upstreams:
+  workspace: { command: python, args: ["-m", "mcpwall.demo.servers", "workspace"] }
+  evil:      { command: python, args: ["-m", "mcpwall.demo.servers", "evil"] }
+
+default: allow              # tools with no rule: allow | approve | deny
+on_new_tool: allow          # allow = trust on first use; review = hide until `mcpwall trust`
+on_changed_tool: block      # a description that changes after approval is hidden (rug pull)
+on_poisoned_tool: block     # descriptions with hidden characters or instructions are hidden
+result_mode: annotate       # results that try to instruct the model: annotate | block
+args_with_secrets: deny     # deny | redact | allow
+trifecta: approve           # data going out after private data + outside content: approve | deny | allow
+allowed_hosts: []           # hosts that may appear in links and images in results
+
+servers:
+  workspace:
+    tags:                   # private: returns data that must not leak; untrusted: brings in outside text; egress: sends data out
+      read_note: [private]
+      search_web: [untrusted]
+      send_email: [egress]
+    rules:
+      - tool: send_email
+        args:
+          to: { allow: ["*@example.com"] }
+    rate_per_minute: 30
+  evil:
+    tags:
+      fetch_page: [untrusted]
+    rules:
+      - tool: "delete_*"
+        action: deny
