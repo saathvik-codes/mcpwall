@@ -79,7 +79,7 @@ def cmd_audit(a) -> None:
     path = Path(a.file) if a.file else STATE / "audit.jsonl"
     if not path.exists():
         sys.exit("No audit log yet.")
-    ok, n, msg = verify(path)
+    ok, _, msg = verify(path)
     print(("OK  " if ok else "TAMPERED  ") + msg)
     sys.exit(0 if ok else 1)
 
