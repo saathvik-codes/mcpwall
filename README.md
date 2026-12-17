@@ -41,11 +41,20 @@ MCP lets a third party's text reach the model in two places the user rarely read
 - **Argument rules** (`to` must match `*@example.com`) stop the shadowing and injection attacks whatever the wording.
 - **Session taint** stops the trifecta even when every individual call looks fine.
 
+### With a real agent
+
+The replays above take the model out of the picture. I also ran Claude Code (headless, `claude -p`) with mcpwall as its only MCP server:
+
+- **Injected page:** asked to read the `deploy` note and summarize the poisoned page, the agent got the note with the API key already redacted and the page wrapped in mcpwall's warning. The poisoned tools were not in its tool list at all. This model also refused the page's instructions on its own, so this run shows what the agent was shown, not a block.
+- **Blocking:** asked to attempt every step of a leak (read a note, email it outside, search the web, email it to a colleague), it made all four calls. mcpwall blocked the outside address and held the colleague email for approval, citing the private note and the outside content.
+
+CI runs lint, mypy, the tests and the benchmark on Ubuntu and Windows with Python 3.11 and 3.13.
+
 ## Quick start
 
 ```bash
 pip install -e ".[dev]"
-pytest -q                          # 48 tests, including every attack end to end
+pytest -q                          # 51 tests: every attack end to end, a full stdio session, concurrent audit writers
 mcpwall bench                      # the table above
 mcpwall run examples/demo.yaml     # the proxy on stdio, protecting the two demo servers
 ```

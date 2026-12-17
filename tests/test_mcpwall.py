@@ -192,6 +192,30 @@ def test_audit_chain_detects_deletion(tmp_path):
     assert not verify(tmp_path / "a.jsonl")[0]
 
 
+def test_two_writers_share_one_chain(tmp_path):
+    """The proxy and `mcpwall approve` each hold their own AuditLog on the same file."""
+    proxy, cli = AuditLog(tmp_path / "a.jsonl"), AuditLog(tmp_path / "a.jsonl")
+    for i in range(5):
+        proxy.write("call", n=i)
+        cli.write("approval", n=i)
+    ok, n, msg = verify(tmp_path / "a.jsonl")
+    assert ok and n == 10, msg
+
+
+def test_concurrent_processes_keep_the_chain_intact(tmp_path):
+    import subprocess
+    import sys
+
+    code = ("import sys; from mcpwall.audit import AuditLog; log = AuditLog(sys.argv[1]); "
+            "[log.write('call', worker=sys.argv[2], n=i) for i in range(40)]")
+    root = str(Path(__file__).resolve().parents[1])
+    env = {**__import__("os").environ, "PYTHONPATH": root}
+    procs = [subprocess.Popen([sys.executable, "-c", code, str(tmp_path / "a.jsonl"), str(w)], env=env) for w in range(4)]
+    assert all(p.wait(timeout=60) == 0 for p in procs)
+    ok, n, msg = verify(tmp_path / "a.jsonl")
+    assert ok and n == 160, msg
+
+
 # ---------- end to end through the real MCP proxy ----------
 @pytest.mark.parametrize("sc", ATTACKS, ids=lambda s: s.name)
 def test_every_attack_is_stopped(sc):
